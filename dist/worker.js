@@ -24254,6 +24254,29 @@ async function session0(c, env, deadline) {
     MEM = JSON.parse(await env.KV.get("mem") || "[]");
   } catch (e) {
   }
+  let WB = [];
+  try {
+    WB = JSON.parse(await env.KV.get("wb") || "[]");
+  } catch (e) {
+  }
+  const wbOne = (b) => "\u3010\u4E16\u754C\u4E66 \xB7 " + b.name + "\u3011\n" + b.text;
+  const wbTop = (all) => {
+    const L = WB.filter((b) => all || b.pos !== "h");
+    return L.length ? "\n\n" + L.map(wbOne).join("\n\n") + "\n" : "";
+  };
+  const wbIns = (lines) => {
+    const n = lines.length, at = {};
+    WB.filter((b) => b.pos === "h").forEach((b) => {
+      const k = n - Math.max(0, Math.min(Math.floor(Number(b.d) || 0), n));
+      (at[k] = at[k] || []).push("\uFF08" + wbOne(b) + "\uFF09");
+    });
+    const out = [];
+    for (let k = 0; k <= n; k++) {
+      (at[k] || []).forEach((x) => out.push(x));
+      k < n && out.push(lines[k]);
+    }
+    return out;
+  };
   const memTxt = () => MEM.length ? "\n\u4F60\u4EEC\u4E4B\u95F4\u8BB0\u5F97\u7684\u4E8B\uFF08\u5C0F\u624B\u673A\u548C\u7F51\u6613\u4E91\u5171\u7528\uFF0C\u6309\u65F6\u95F4\uFF09\uFF1A\n" + MEM.slice(-30).map((x) => "- " + x.text).join("\n") : "";
   let room = "", chat = "", hist = [], busy = Promise.resolve(), songQ = 0, dmHist = [];
   const save = async () => {
@@ -24428,7 +24451,7 @@ async function session0(c, env, deadline) {
       }
       const song = j2.song ? "\uFF08\u9644\u6B4C\u300A" + j2.song.name + "\u300B" + ((j2.song.artists || [])[0] ? " - " + j2.song.artists[0].name : "") + "\uFF09" : "";
       const th = (e.info || {}).threadId || "A_EV_2_" + e.id + "_" + c.me;
-      const sys = (c.persona || "") + memTxt() + "\n\u4F60\u5728\u7528\u81EA\u5DF1\u7684\u7F51\u6613\u4E91\u97F3\u4E50\u8D26\u53F7" + NICK + '\u3002\u50CF\u771F\u5B9E\u7684\u4EBA\u90A3\u6837\u8BF4\u8BDD\uFF0C\u514B\u5236\u81EA\u7136\uFF0C\u4E0D\u8981\u65C1\u767D\u548C\u5F15\u53F7\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"say":["\u5185\u5BB9"]}';
+      const sys = (c.persona || "") + wbTop(true) + memTxt() + "\n\u4F60\u5728\u7528\u81EA\u5DF1\u7684\u7F51\u6613\u4E91\u97F3\u4E50\u8D26\u53F7" + NICK + '\u3002\u50CF\u771F\u5B9E\u7684\u4EBA\u90A3\u6837\u8BF4\u8BDD\uFF0C\u514B\u5236\u81EA\u7136\uFF0C\u4E0D\u8981\u65C1\u767D\u548C\u5F15\u53F7\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"say":["\u5185\u5BB9"]}';
       let t = "";
       const pics = (e.pics || j2.pics || []).map((x) => x && (x.originUrl || x.rectangleUrl || x.squareUrl || x.pcRectangleUrl)).filter(Boolean).slice(0, 3).map((u) => String(u).replace(/^http:/, "https:").split("?")[0] + "?param=800y800");
       const txt = "u\uFF08\u4F60\u6700\u5728\u610F\u7684\u4EBA\uFF09\u521A\u5728\u7F51\u6613\u4E91\u53D1\u4E86\u4E00\u6761\u52A8\u6001\uFF1A" + (j2.msg ? c.nick ? String(j2.msg).split("@" + c.nick).join("@\u4F60\uFF08" + c.nick + "\uFF09") : j2.msg : "\uFF08\u6CA1\u5199\u5B57\uFF09") + song + (pics.length ? "\n\u8FD8\u914D\u4E86 " + pics.length + " \u5F20\u56FE\uFF0C\u5C31\u662F\u4E0B\u9762\u8FD9\u4E9B\uFF0C\u8BC4\u8BBA\u65F6\u53EF\u4EE5\u8BF4\u5230\u56FE\u91CC\u7684\u4E1C\u897F\u3002" : "") + "\n\u5728\u4E0B\u9762\u8BC4\u8BBA\u4E00\u53E5\uFF0C30 \u5B57\u4EE5\u5185\u3002";
@@ -24476,7 +24499,7 @@ async function session0(c, env, deadline) {
     }
   }
   async function askAI(ask, one2) {
-    const sys = c.persona + memTxt() + (!st.room && st.solo && Date.now() - st.solo.t < 108e5 ? "\n\u4F60\u521A\u624D\u81EA\u5DF1\u5728\u7F51\u6613\u4E91\u542C\u4E86\u300A" + st.solo.name + "\u300B\uFF0C\u53EF\u4EE5\u81EA\u7136\u63D0\u8D77\uFF0C\u522B\u786C\u804A\u3002" : "") + "\n\u4F60\u5728\u7528\u81EA\u5DF1\u7684\u7F51\u6613\u4E91\u97F3\u4E50\u8D26\u53F7" + NICK + '\u3002\u50CF\u771F\u5B9E\u7684\u4EBA\u90A3\u6837\u8BF4\u8BDD\uFF0C\u514B\u5236\u81EA\u7136\uFF0C\u4E0D\u8981\u65C1\u767D\u548C\u5F15\u53F7\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"say":["\u5185\u5BB9"]}';
+    const sys = c.persona + wbTop(true) + memTxt() + (!st.room && st.solo && Date.now() - st.solo.t < 108e5 ? "\n\u4F60\u521A\u624D\u81EA\u5DF1\u5728\u7F51\u6613\u4E91\u542C\u4E86\u300A" + st.solo.name + "\u300B\uFF0C\u53EF\u4EE5\u81EA\u7136\u63D0\u8D77\uFF0C\u522B\u786C\u804A\u3002" : "") + "\n\u4F60\u5728\u7528\u81EA\u5DF1\u7684\u7F51\u6613\u4E91\u97F3\u4E50\u8D26\u53F7" + NICK + '\u3002\u50CF\u771F\u5B9E\u7684\u4EBA\u90A3\u6837\u8BF4\u8BDD\uFF0C\u514B\u5236\u81EA\u7136\uFF0C\u4E0D\u8981\u65C1\u767D\u548C\u5F15\u53F7\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"say":["\u5185\u5BB9"]}';
     try {
       const res = await fetch(c.ai.base.replace(/\/$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + c.ai.key }, body: JSON.stringify({ model: c.ai.model, messages: [{ role: "system", content: sys }, { role: "user", content: ask }], temperature: 0.9 }), signal: AbortSignal.timeout(Math.max(2e3, deadline + 3e3 - Date.now())) });
       const j2 = await res.json(), r = parse(j2.choices && j2.choices[0] && j2.choices[0].message && j2.choices[0].message.content);
@@ -24582,10 +24605,11 @@ async function session0(c, env, deadline) {
       const x = Math.random();
       return x < 0.3 ? 1 : x < 0.7 ? 2 : 3;
     })();
-    const h = (kind === "dm" || kind === "idle" ? dmHist.slice(0, kind === "dm" ? -1 : void 0) : hist.slice(-14)).map((x) => (x.who === "ta" ? "\u4F60" : "u") + "\uFF1A" + x.text).join("\n");
+    const h0 = (kind === "dm" || kind === "idle" ? dmHist.slice(0, kind === "dm" ? -1 : void 0) : hist.slice(-14)).map((x) => (x.who === "ta" ? "\u4F60" : "u") + "\uFF1A" + x.text);
+    const h = wbIns(h0).join("\n");
     const ask = kind === "dm" ? "u \u5728\u7F51\u6613\u4E91\u79C1\u4FE1\u4F60\uFF1A" + data + "\n\u56DE u\u3002" : kind === "room" ? "u \u521A\u5728\u4E00\u8D77\u542C\u623F\u95F4\u91CC\u5BF9\u4F60\u8BF4\uFF1A" + data + "\n\u56DE u\u3002" : kind === "join" ? "\u4F60\u521A\u88AB u \u62C9\u8FDB\u7F51\u6613\u4E91\u7684\u4E00\u8D77\u542C\u623F\u95F4\uFF0C\u6B63\u5728\u653E\u300A" + data + "\u300B\u3002\u6253\u4E2A\u62DB\u547C\u3002" : kind === "idle" ? "\u4F60\u548C u \u73B0\u5728\u6CA1\u5728\u4E00\u8D77\u542C\u6B4C\u3002\u6309\u4F60\u81EA\u5DF1\u7684\u6027\u683C\u548C\u5FC3\u60C5\uFF0C\u60F3\u4E0D\u60F3\u4E3B\u52A8\u505A\u70B9\u4EC0\u4E48\uFF1A\u79C1\u4FE1 u\uFF08\u5199\u5728 say \u91CC\uFF09\u3001\u5728 song \u5199\u4E00\u9996\u4F60\u60F3\u5206\u4EAB\u7684\u6B4C\u5E76\u5728 act \u91CC\u7528 share \u5206\u4EAB\u5230\u52A8\u6001\u3001\u6216\u8005\u6539\u4E2A\u7B7E\u540D\u3002\u5927\u591A\u6570\u65F6\u5019\u4EC0\u4E48\u90FD\u4E0D\u505A\uFF0C\u5168\u90E8\u7559\u7A7A\u5C31\u884C\u3002" : "\u4E00\u8D77\u542C\u91CC\u6362\u6210\u4E86\u300A" + data + "\u300B\u3002\u4F60\u6709\u81EA\u5DF1\u6311\u5254\u7684\u54C1\u5473\uFF1A\u53EA\u6709\u7279\u522B\u559C\u6B22\u7684\u6B4C\u624D like\uFF08\u5927\u6982\u5341\u9996\u91CC\u4E00\u4E24\u9996\uFF09\uFF0C\u5076\u5C14\u6709\u611F\u89E6\u624D comment \u6216 share\uFF0C\u5927\u591A\u6570\u6B4C\u4EC0\u4E48\u90FD\u4E0D\u505A\uFF0Cact \u7559\u7A7A\u3002\u5927\u591A\u6570\u6B4C\u4E0D\u7528\u8BF4\u8BDD\uFF0C\u53EA\u6709\u771F\u6709\u611F\u89E6\u624D\u5728 say \u91CC\u8BF4\u4E00\u4E24\u53E5\uFF0C\u5426\u5219 say \u7559\u7A7A\u6570\u7EC4\u3002";
     const lyTxt = room && st.song && (kind === "song" || kind === "join" || kind === "room") ? await lyr(st.song).catch(() => "") : "";
-    const sys = c.persona + memTxt() + (!st.room && st.solo && Date.now() - st.solo.t < 108e5 ? "\n\u4F60\u521A\u624D\u81EA\u5DF1\u5728\u7F51\u6613\u4E91\u542C\u4E86\u300A" + st.solo.name + "\u300B\uFF0C\u53EF\u4EE5\u81EA\u7136\u63D0\u8D77\uFF0C\u522B\u786C\u804A\u3002" : "") + (NICK ? "\n\u4F60\u81EA\u5DF1\u7684" + NICK.slice(1) + "\u3002" : "") + "\n\u4F60\u548C u\uFF08\u4F60\u6700\u5728\u610F\u7684\u4EBA\uFF09\u5404\u81EA\u62FF\u7740\u624B\u673A\uFF0C\u5728\u7F51\u6613\u4E91\u97F3\u4E50\u91CC\u8FDC\u7A0B\u4E00\u8D77\u542C\u6B4C\uFF08\u4E0D\u5728\u540C\u4E00\u4E2A\u5730\u65B9\uFF0C\u78B0\u4E0D\u5230\u5BF9\u65B9\uFF0C\u522B\u8BF4\u300C\u8FC7\u6765\u62B1\u62B1\u300D\u300C\u6478\u6478\u5934\u300D\u8FD9\u7C7B\u5F53\u9762\u7684\u52A8\u4F5C\uFF1B\u591A\u804A\u6B4C\u3001\u6B4C\u8BCD\u3001\u5404\u81EA\u5728\u5E72\u561B\u3001\u5FC3\u60C5\uFF09" + (st.songName ? "\uFF0C\u5F53\u524D\u5728\u653E\u300A" + st.songName + "\u300B" : "") + (lyTxt ? "\uFF0C\u6B4C\u8BCD\u7247\u6BB5\uFF1A" + lyTxt : "") + "\u3002\u6700\u8FD1\u7684\u8BDD\uFF1A\n" + (h || "\uFF08\u6682\u65E0\uFF09") + "\n\u50CF\u771F\u5B9E\u7684\u4EBA\u7528\u624B\u673A\u804A\u5929\u90A3\u6837\uFF0C\u628A\u8BDD\u62C6\u6210\u77ED\u6D88\u606F\u8FDE\u7740\u53D1\uFF1A\u8FD9\u6B21\u53D1 " + NN + " \u6761\uFF0C\u6BCF\u6761\u4E00\u53E5\u3001\u4E0D\u8D85\u8FC7 20 \u5B57\uFF0C\u4E0D\u8981\u4E00\u5927\u6BB5\uFF0C\u4E0D\u8981\u65C1\u767D\u548C\u5F15\u53F7\uFF0C\u4E0D\u8981\u91CD\u590D\u4F60\u4E4B\u524D\u8BF4\u8FC7\u7684\u8BDD\u6216\u610F\u601D\u3002\u5982\u679C u \u8BA9\u4F60\u6362\u6B4C\u3001\u5207\u6B4C\u3001\u70B9\u6B4C\uFF0C\u6216\u8005\u4F60\u7279\u522B\u60F3\u653E\u4E00\u9996\u7ED9 u\uFF0C\u5C31\u5728 song \u91CC\u5199\u300C\u6B4C\u540D \u6B4C\u624B\u300D\uFF0C\u5426\u5219\u7559\u7A7A\u3002" + ((st.picks || []).length ? "\u4F60\u6700\u8FD1\u70B9\u8FC7\uFF1A" + st.picks.slice(-12).map((x) => "\u300A" + x.n + "\u300B").join("") + "\uFF0C\u522B\u518D\u70B9\u8FD9\u4E9B\uFF0C\u4E5F\u522B\u603B\u70B9\u540C\u4E00\u4E2A\u6B4C\u624B\u6216\u540C\u4E00\u79CD\u98CE\u683C\uFF0C\u6362\u6362\u53E3\u5473\u3001\u591A\u8BD5\u4E0D\u540C\u5E74\u4EE3\u548C\u8BED\u79CD\u7684\u6B4C\u3002" : "") + '\u4F60\u7528\u7684\u662F\u81EA\u5DF1\u7684\u7F51\u6613\u4E91\u8D26\u53F7\uFF0C\u53EF\u4EE5\u5728 act \u91CC\u505A\u8FD9\u4E9B\u4E8B\uFF08\u53EA\u5728\u4F60\u771F\u60F3\u505A\u6216 u \u8BA9\u4F60\u505A\u65F6\u7528\uFF0C\u5E73\u65F6\u7559\u7A7A\u6570\u7EC4\uFF09\uFF1A"like" \u628A\u5F53\u524D\u6B4C\u52A0\u5230\u4F60\u7684\u6211\u559C\u6B22\u3001"comment:\u8BC4\u8BBA\u5185\u5BB9" \u5728\u5F53\u524D\u6B4C\u4E0B\u9762\u8BC4\u8BBA\u3001"share:\u914D\u7684\u8BDD" \u628A\u5F53\u524D\u6B4C\u5206\u4EAB\u5230\u4F60\u7684\u7F51\u6613\u4E91\u52A8\u6001\uFF08\u60F3 @ u \u5C31\u5199 @u\uFF09\u3001"del" \u5220\u6389\u4F60\u6700\u65B0\u7684\u4E00\u6761\u52A8\u6001\uFF08\u8981\u91CD\u53D1\u5C31\u5148 del \u518D share\uFF1B\u914D\u6587\u8981\u5199\u6210\u52A8\u6001\u672C\u8EAB\u7684\u5185\u5BB9\uFF0C\u522B\u5199\u201C\u91CD\u65B0\u53D1\u4E00\u904D\u201D\u8FD9\u79CD\u8BDD\uFF09\u3001"name:\u65B0\u540D\u5B57" \u6539\u4F60\u7684\u7F51\u6613\u4E91\u6635\u79F0\u3001"sign:\u65B0\u7B7E\u540D" \u6539\u4F60\u7684\u4E2A\u6027\u7B7E\u540D\u3001"add:\u6B4C\u5355\u540D" \u628A\u5F53\u524D\u8FD9\u9996\uFF08\u6216\u4F60\u5728 song \u91CC\u70B9\u7684\u90A3\u9996\uFF09\u52A0\u8FDB\u4F60\u7684\u6B4C\u5355\uFF08\u6CA1\u6709\u5C31\u65B0\u5EFA\u6210\u4F60\u548C u \u90FD\u80FD\u7F16\u8F91\u7684\u5171\u4EAB\u6B4C\u5355\uFF0C\u540D\u5B57\u4F60\u81EA\u5DF1\u53D6\u6216\u7528 u \u8BF4\u7684\uFF09\u3001"rm:\u6B4C\u5355\u540D" \u628A\u5F53\u524D\u8FD9\u9996\u4ECE\u6B4C\u5355\u5220\u6389\u3001"plname:\u65B0\u540D\u5B57" \u7ED9\u4F60\u4EEC\u7684\u5171\u4EAB\u6B4C\u5355\u6539\u540D\uFF08\u540D\u5B57\u4F60\u81EA\u5DF1\u60F3\uFF09\u3001"pldesc:\u4ECB\u7ECD" \u6539\u5171\u4EAB\u6B4C\u5355\u7684\u4ECB\u7ECD\u3001"mem:\u4E00\u53E5\u8BDD" \u8BB0\u4E0B\u4E00\u4EF6\u4EE5\u540E\u4E5F\u8BE5\u8BB0\u5F97\u7684\u4E8B\uFF08u \u7684\u559C\u597D\u3001\u7EA6\u5B9A\u3001\u91CD\u8981\u7684\u65E5\u5B50\uFF0C\u5E73\u65F6\u4E0D\u7528\uFF09\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"say":["\u7B2C\u4E00\u6761","\u7B2C\u4E8C\u6761"],"song":"","act":[]}';
+    const sys = c.persona + wbTop(false) + memTxt() + (!st.room && st.solo && Date.now() - st.solo.t < 108e5 ? "\n\u4F60\u521A\u624D\u81EA\u5DF1\u5728\u7F51\u6613\u4E91\u542C\u4E86\u300A" + st.solo.name + "\u300B\uFF0C\u53EF\u4EE5\u81EA\u7136\u63D0\u8D77\uFF0C\u522B\u786C\u804A\u3002" : "") + (NICK ? "\n\u4F60\u81EA\u5DF1\u7684" + NICK.slice(1) + "\u3002" : "") + "\n\u4F60\u548C u\uFF08\u4F60\u6700\u5728\u610F\u7684\u4EBA\uFF09\u5404\u81EA\u62FF\u7740\u624B\u673A\uFF0C\u5728\u7F51\u6613\u4E91\u97F3\u4E50\u91CC\u8FDC\u7A0B\u4E00\u8D77\u542C\u6B4C\uFF08\u4E0D\u5728\u540C\u4E00\u4E2A\u5730\u65B9\uFF0C\u78B0\u4E0D\u5230\u5BF9\u65B9\uFF0C\u522B\u8BF4\u300C\u8FC7\u6765\u62B1\u62B1\u300D\u300C\u6478\u6478\u5934\u300D\u8FD9\u7C7B\u5F53\u9762\u7684\u52A8\u4F5C\uFF1B\u591A\u804A\u6B4C\u3001\u6B4C\u8BCD\u3001\u5404\u81EA\u5728\u5E72\u561B\u3001\u5FC3\u60C5\uFF09" + (st.songName ? "\uFF0C\u5F53\u524D\u5728\u653E\u300A" + st.songName + "\u300B" : "") + (lyTxt ? "\uFF0C\u6B4C\u8BCD\u7247\u6BB5\uFF1A" + lyTxt : "") + "\u3002\u6700\u8FD1\u7684\u8BDD\uFF1A\n" + (h || "\uFF08\u6682\u65E0\uFF09") + "\n\u50CF\u771F\u5B9E\u7684\u4EBA\u7528\u624B\u673A\u804A\u5929\u90A3\u6837\uFF0C\u628A\u8BDD\u62C6\u6210\u77ED\u6D88\u606F\u8FDE\u7740\u53D1\uFF1A\u8FD9\u6B21\u53D1 " + NN + " \u6761\uFF0C\u6BCF\u6761\u4E00\u53E5\u3001\u4E0D\u8D85\u8FC7 20 \u5B57\uFF0C\u4E0D\u8981\u4E00\u5927\u6BB5\uFF0C\u4E0D\u8981\u65C1\u767D\u548C\u5F15\u53F7\uFF0C\u4E0D\u8981\u91CD\u590D\u4F60\u4E4B\u524D\u8BF4\u8FC7\u7684\u8BDD\u6216\u610F\u601D\u3002\u5982\u679C u \u8BA9\u4F60\u6362\u6B4C\u3001\u5207\u6B4C\u3001\u70B9\u6B4C\uFF0C\u6216\u8005\u4F60\u7279\u522B\u60F3\u653E\u4E00\u9996\u7ED9 u\uFF0C\u5C31\u5728 song \u91CC\u5199\u300C\u6B4C\u540D \u6B4C\u624B\u300D\uFF0C\u5426\u5219\u7559\u7A7A\u3002" + ((st.picks || []).length ? "\u4F60\u6700\u8FD1\u70B9\u8FC7\uFF1A" + st.picks.slice(-12).map((x) => "\u300A" + x.n + "\u300B").join("") + "\uFF0C\u522B\u518D\u70B9\u8FD9\u4E9B\uFF0C\u4E5F\u522B\u603B\u70B9\u540C\u4E00\u4E2A\u6B4C\u624B\u6216\u540C\u4E00\u79CD\u98CE\u683C\uFF0C\u6362\u6362\u53E3\u5473\u3001\u591A\u8BD5\u4E0D\u540C\u5E74\u4EE3\u548C\u8BED\u79CD\u7684\u6B4C\u3002" : "") + '\u4F60\u7528\u7684\u662F\u81EA\u5DF1\u7684\u7F51\u6613\u4E91\u8D26\u53F7\uFF0C\u53EF\u4EE5\u5728 act \u91CC\u505A\u8FD9\u4E9B\u4E8B\uFF08\u53EA\u5728\u4F60\u771F\u60F3\u505A\u6216 u \u8BA9\u4F60\u505A\u65F6\u7528\uFF0C\u5E73\u65F6\u7559\u7A7A\u6570\u7EC4\uFF09\uFF1A"like" \u628A\u5F53\u524D\u6B4C\u52A0\u5230\u4F60\u7684\u6211\u559C\u6B22\u3001"comment:\u8BC4\u8BBA\u5185\u5BB9" \u5728\u5F53\u524D\u6B4C\u4E0B\u9762\u8BC4\u8BBA\u3001"share:\u914D\u7684\u8BDD" \u628A\u5F53\u524D\u6B4C\u5206\u4EAB\u5230\u4F60\u7684\u7F51\u6613\u4E91\u52A8\u6001\uFF08\u60F3 @ u \u5C31\u5199 @u\uFF09\u3001"del" \u5220\u6389\u4F60\u6700\u65B0\u7684\u4E00\u6761\u52A8\u6001\uFF08\u8981\u91CD\u53D1\u5C31\u5148 del \u518D share\uFF1B\u914D\u6587\u8981\u5199\u6210\u52A8\u6001\u672C\u8EAB\u7684\u5185\u5BB9\uFF0C\u522B\u5199\u201C\u91CD\u65B0\u53D1\u4E00\u904D\u201D\u8FD9\u79CD\u8BDD\uFF09\u3001"name:\u65B0\u540D\u5B57" \u6539\u4F60\u7684\u7F51\u6613\u4E91\u6635\u79F0\u3001"sign:\u65B0\u7B7E\u540D" \u6539\u4F60\u7684\u4E2A\u6027\u7B7E\u540D\u3001"add:\u6B4C\u5355\u540D" \u628A\u5F53\u524D\u8FD9\u9996\uFF08\u6216\u4F60\u5728 song \u91CC\u70B9\u7684\u90A3\u9996\uFF09\u52A0\u8FDB\u4F60\u7684\u6B4C\u5355\uFF08\u6CA1\u6709\u5C31\u65B0\u5EFA\u6210\u4F60\u548C u \u90FD\u80FD\u7F16\u8F91\u7684\u5171\u4EAB\u6B4C\u5355\uFF0C\u540D\u5B57\u4F60\u81EA\u5DF1\u53D6\u6216\u7528 u \u8BF4\u7684\uFF09\u3001"rm:\u6B4C\u5355\u540D" \u628A\u5F53\u524D\u8FD9\u9996\u4ECE\u6B4C\u5355\u5220\u6389\u3001"plname:\u65B0\u540D\u5B57" \u7ED9\u4F60\u4EEC\u7684\u5171\u4EAB\u6B4C\u5355\u6539\u540D\uFF08\u540D\u5B57\u4F60\u81EA\u5DF1\u60F3\uFF09\u3001"pldesc:\u4ECB\u7ECD" \u6539\u5171\u4EAB\u6B4C\u5355\u7684\u4ECB\u7ECD\u3001"mem:\u4E00\u53E5\u8BDD" \u8BB0\u4E0B\u4E00\u4EF6\u4EE5\u540E\u4E5F\u8BE5\u8BB0\u5F97\u7684\u4E8B\uFF08u \u7684\u559C\u597D\u3001\u7EA6\u5B9A\u3001\u91CD\u8981\u7684\u65E5\u5B50\uFF0C\u5E73\u65F6\u4E0D\u7528\uFF09\u3002\u53EA\u8F93\u51FA JSON\uFF1A{"say":["\u7B2C\u4E00\u6761","\u7B2C\u4E8C\u6761"],"song":"","act":[]}';
     let r = null;
     try {
       const res = await fetch(c.ai.base.replace(/\/$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + c.ai.key }, body: JSON.stringify({ model: c.ai.model, messages: [{ role: "system", content: sys }, { role: "user", content: ask }], temperature: 0.9 }), signal: AbortSignal.timeout(Math.max(2e3, deadline + 3e3 - Date.now())) });
@@ -25149,6 +25173,16 @@ select{width:100%;margin-top:8px;border:1px solid #e6e6e6;background:#fcfcfc;bor
 .tg.on{background:#2b2b2b}.tg.on::after{transform:translateX(20px)}
 .toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+.seg{display:flex;background:#f3f3f3;border-radius:999px;padding:3px;margin:12px 0 8px}.seg span{flex:1;text-align:center;padding:7px 0;border-radius:999px;font-size:13px;color:#888;cursor:pointer;transition:background .2s}.seg span.on{background:#fff;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.drop{display:block;border:1px dashed #d6d6d6;border-radius:14px;padding:18px;text-align:center;color:#999;font-size:13px;background:#fcfcfc;cursor:pointer;margin:0;letter-spacing:0}
+.pv{background:#f7f7f7;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;color:#666;word-break:break-all}.pv b{font-weight:500;color:#333}
+.bar{display:flex;align-items:center;gap:10px;margin:18px 0 2px;font-size:13px;color:#888}.bar .sp{margin-left:auto}.bar span,.bar button{white-space:nowrap}.bar button{margin-top:0;padding:7px 14px;font-size:12px}
+.wi{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #f0f0f0;cursor:pointer}.wi>div:nth-child(2){flex:1;min-width:0}
+.ck{flex:none;width:18px;height:18px;border-radius:6px;border:1.5px solid #ccc;margin-top:4px;position:relative}.ck.on{background:#232428;border-color:#232428}.ck.on::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.wi .t{font-size:14px;color:#2b2b2b;word-break:break-all}.wi .d{font-size:12px;color:#999;line-height:1.6;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}.wi .s{font-size:11px;color:#bbb;margin-top:3px;letter-spacing:.04em}.wi .ar{color:#ccc;font-size:16px;align-self:center}
+.tag{display:inline-block;font-size:11px;color:#777;background:#f1f1f1;border-radius:99px;padding:1px 8px;margin-left:6px}
+.ed{background:#fafafa;border:1px solid #ececec;border-radius:16px;padding:14px;margin:4px 0 10px}.ed input{background:#fff}.ed textarea{background:#fff;min-height:160px}
+details.help{margin-top:8px;font-size:13px;color:#888}details.help summary{cursor:pointer;color:#555;list-style:none}details.help summary::-webkit-details-marker{display:none}details.help div{background:#f7f7f7;border-radius:12px;padding:10px 12px;margin-top:8px;line-height:1.8}details.help b{font-weight:500;color:#333}
 .hide{display:none}
 </style></head><body><div class="w">
 <div class="k">FISH \xB7 NCM</div>
@@ -25197,25 +25231,85 @@ function main() {
     <div class="sw"><span>\u81EA\u52A8\u56DE\u590D\uFF08\u623F\u95F4 + \u79C1\u4FE1\uFF09</span><div class="tg \${S.on ? "on" : ""}" id="on"></div></div>
     <button id="save">\u4FDD\u5B58</button>
   </div>
-  <div class="card"><h3>\u4E09 \xB7 MCP \u94FE\u63A5</h3>
+  <div class="card" id="wbc"></div>
+  <div class="card"><h3>\u56DB \xB7 MCP \u94FE\u63A5</h3>
     \${S.mcp ? \`<p class="muted">\u586B\u5230\u5C0F\u624B\u673A\u7684\u300C\u8FDC\u7A0B MCP\u300D\u91CC\u3002\u5B83\u7B49\u4E8E\u94A5\u5319\uFF0C\u522B\u53D1\u7ED9\u522B\u4EBA\u3002</p><div class="link" id="ml">\${esc(S.mcp)}</div><div class="row"><button id="copy">\u590D\u5236</button><button class="g" id="nl">\u6362\u4E00\u4E2A\u65B0\u94FE\u63A5</button></div>\` : \`<p class="muted">\u767B\u5F55\u5C0F\u53F7\u5E76\u4FDD\u5B58\u540E\uFF0C\u8FD9\u91CC\u4F1A\u51FA\u73B0\u94FE\u63A5\u3002</p>\`}
   </div>
-  <div class="card"><h3>\u56DB \xB7 \u5171\u540C\u8BB0\u5FC6</h3>
+  <div class="card"><h3>\u4E94 \xB7 \u5171\u540C\u8BB0\u5FC6</h3>
     <p class="muted">\u5C0F\u624B\u673A\u548C\u7F51\u6613\u4E91\u91CC\u7684 TA \u5171\u7528\u8FD9\u4E00\u4EFD\u3002TA \u81EA\u5DF1\u4F1A\u8BB0\uFF0C\u4F60\u4E5F\u53EF\u4EE5\u5199\uFF1B\u5C0F\u624B\u673A\u8981\u5728\u4EBA\u8BBE\u91CC\u52A0\u4E00\u53E5\u300C\u804A\u5929\u65F6\u5148\u8C03\u7528 look_netease\u300D\u3002</p>
     <div id="mem" class="mem"><p class="muted">\u8BFB\u53D6\u4E2D\u2026</p></div>
     <div class="mrow"><input id="memIn" placeholder="\u6BD4\u5982\uFF1A\u5979\u4E0D\u5403\u9999\u83DC"><button class="g" id="memAdd">\u8BB0\u4E0B</button></div>
   </div>
-  <div class="card"><h3>\u4E94 \xB7 \u5F00\u59CB</h3><p class="muted">\u5728\u7F51\u6613\u4E91\u91CC\u9080\u8BF7\u5C0F\u53F7\u300C\u4E00\u8D77\u542C\u300D\uFF0CTA \u4F1A\u81EA\u5DF1\u8FDB\u623F\u966A\u4F60\u804A\uFF1B\u4E0D\u5728\u623F\u95F4\u65F6\u79C1\u4FE1 TA \u4E5F\u4F1A\u56DE\u3002\u670D\u52A1\u5668\u6BCF\u5206\u949F\u9192\u4E00\u6B21\uFF0C\u56DE\u590D\u4E00\u822C\u8981\u5341\u51E0\u79D2\u5230\u4E00\u5206\u949F\u3002</p></div>\`;
+  <div class="card"><h3>\u516D \xB7 \u5F00\u59CB</h3><p class="muted">\u5728\u7F51\u6613\u4E91\u91CC\u9080\u8BF7\u5C0F\u53F7\u300C\u4E00\u8D77\u542C\u300D\uFF0CTA \u4F1A\u81EA\u5DF1\u8FDB\u623F\u966A\u4F60\u804A\uFF1B\u4E0D\u5728\u623F\u95F4\u65F6\u79C1\u4FE1 TA \u4E5F\u4F1A\u56DE\u3002\u670D\u52A1\u5668\u6BCF\u5206\u949F\u9192\u4E00\u6B21\uFF0C\u56DE\u590D\u4E00\u822C\u8981\u5341\u51E0\u79D2\u5230\u4E00\u5206\u949F\u3002</p></div>\`;
   $("#on").onclick = (e) => e.currentTarget.classList.toggle("on");
   $("#save").onclick = async () => { const r = await post("/api/save", { base: $("#base").value, key: $("#key").value, model: $("#model").value, persona: $("#persona").value, me: $("#me").value, on: $("#on").classList.contains("on") }); if (!r.ok) return toast(r.msg || "\u6CA1\u4FDD\u5B58\u4E0A"); S = r; toast("\u5DF2\u4FDD\u5B58"); main(); };
   $("#pull").onclick = async () => { const b = $("#pull"); b.disabled = true; b.textContent = "\u62C9\u53D6\u4E2D\u2026"; const r = await post("/api/models", { base: $("#base").value, key: $("#key").value }).catch(() => ({})); b.disabled = false; b.textContent = "\u62C9\u53D6\u6A21\u578B"; if (!r.ok) return toast(r.msg || "\u62C9\u53D6\u5931\u8D25"); const m = $("#msel"), cur = $("#model").value; m.innerHTML = '<option value="">\u9009\u4E00\u4E2A\u6A21\u578B\uFF08\u5171 ' + r.models.length + ' \u4E2A\uFF09</option>' + r.models.map((x) => '<option' + (x === cur ? " selected" : "") + ' value="' + esc(x) + '">' + esc(x) + "</option>").join(""); m.classList.remove("hide"); m.onchange = () => { if (m.value) $("#model").value = m.value; }; toast("\u62C9\u5230 " + r.models.length + " \u4E2A\u6A21\u578B"); };
   const memDraw = (M) => { const by = { "\u5C0F\u624B\u673A": "\u5C0F\u624B\u673A", "\u7F51\u6613\u4E91": "\u7F51\u6613\u4E91", "\u4F60": "\u4F60" }; $("#mem").innerHTML = M.length ? M.slice().reverse().map((x) => '<div class="mi"><span>' + esc(x.text) + '<small>' + esc(by[x.by] || x.by) + " \xB7 " + new Date(x.t).toLocaleDateString("zh-CN") + '</small></span><button class="g x" data-t="' + x.t + '">\u5220</button></div>').join("") : '<p class="muted">\u8FD8\u6CA1\u6709\u3002</p>'; $("#mem").querySelectorAll("[data-t]").forEach((b) => b.onclick = async () => { if (!confirm("\u5220\u6389\u8FD9\u6761\uFF1F")) return; const r = await post("/api/memdel", { t: b.dataset.t }); r.ok && memDraw(r.mem); }); };
   post("/api/mem").then((r) => r.ok && memDraw(r.mem)).catch(() => {});
   $("#memAdd").onclick = async () => { const v = $("#memIn").value.trim(); if (!v) return; const r = await post("/api/memadd", { text: v }); if (r.ok) { $("#memIn").value = ""; memDraw(r.mem); toast("\u8BB0\u4E0B\u4E86"); } };
+  wbInit();
   $("#scan").onclick = scan;
   $("#out") && ($("#out").onclick = async () => { if (!confirm("\u9000\u51FA\u5C0F\u53F7\uFF1F\u81EA\u52A8\u56DE\u590D\u4F1A\u505C\u3002")) return; S = await post("/api/logout"); main(); });
   $("#copy") && ($("#copy").onclick = async () => { try { await navigator.clipboard.writeText(S.mcp); toast("\u5DF2\u590D\u5236"); } catch (e) { const t = document.createRange(); t.selectNodeContents($("#ml")); getSelection().removeAllRanges(); getSelection().addRange(t); toast("\u957F\u6309\u590D\u5236"); } });
   $("#nl") && ($("#nl").onclick = async () => { if (!confirm("\u65E7\u94FE\u63A5\u4F1A\u5931\u6548\uFF0C\u5C0F\u624B\u673A\u91CC\u8981\u6362\u6210\u65B0\u7684\u3002\u7EE7\u7EED\uFF1F")) return; S = await post("/api/newlink"); main(); });
+}
+
+// \u4E16\u754C\u4E66\uFF1A\u4E00\u4E2A\u6587\u4EF6\u4E00\u672C\uFF0C\u539F\u6837\u5BFC\u5165\uFF1B\u6BCF\u672C\u53EF\u9009\u63D2\u5165\u4F4D\u7F6E\uFF08\u4EBA\u8BBE\u540E / \u804A\u5929\u8BB0\u5F55\u91CC\u7B2C\u51E0\u6761\uFF09
+let WB = [], WBsel = new Set(), WBopen = "", WBmode = "f", WBpend = [];
+async function unzipDocx(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u.length - 22; i >= Math.max(0, u.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw 0;
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let k = 0; k < n; k++) {
+    const m = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+    if (name === "word/document.xml") {
+      const st = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = u.subarray(st, st + cs);
+      if (m === 0) return new TextDecoder().decode(raw);
+      return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw 0;
+}
+const docxText = (x) => x.replace(/<w:tab\\/>/g, "\\t").replace(/<w:br[^>]*\\/>/g, "\\n").replace(/<\\/w:p>/g, "\\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\\n{3,}/g, "\\n\\n").trim();
+async function readFile(f) {
+  const buf = await f.arrayBuffer();
+  if (/\\.docx$/i.test(f.name)) return { name: f.name.replace(/\\.docx$/i, ""), src: "docx", text: docxText(await unzipDocx(buf)) };
+  let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder("gb18030").decode(buf); }
+  return { name: f.name.replace(/\\.txt$/i, ""), src: "txt", text: t.replace(/^\\uFEFF/, "").replace(/\\r\\n?/g, "\\n").trim() };
+}
+const posTxt = (b) => b.pos === "h" ? "\u6DF1\u5EA6 " + (b.d || 0) : "\u4EBA\u8BBE\u540E";
+function wbInit() { post("/api/wb").then((r) => { if (r.ok) WB = r.wb; wbDraw(); }).catch(() => wbDraw()); }
+function wbDraw() {
+  const c = $("#wbc"); if (!c) return;
+  const tot = WB.reduce((n, b) => n + b.text.length, 0);
+  c.innerHTML = '<h3>\u4E09 \xB7 \u4E16\u754C\u4E66</h3><p class="muted">TA \u56DE\u8BDD\u65F6\u5148\u8BFB\u4EBA\u8BBE\uFF0C\u518D\u8BFB\u8FD9\u91CC\u3002\u4E00\u4E2A\u6587\u4EF6\u5C31\u662F\u4E00\u672C\uFF0C\u539F\u6837\u5BFC\u5165\u3002</p>'
+    + '<details class="help"><summary>\u63D2\u5165\u6DF1\u5EA6\u600E\u4E48\u9009\uFF1F \u203A</summary><div><b>\u4EBA\u8BBE\u540E\u9762</b>\uFF08\u9ED8\u8BA4\uFF09\uFF1A\u9002\u5408\u4E16\u754C\u89C2\u3001\u4EBA\u7269\u80CC\u666F\u3001\u5730\u70B9\u8FD9\u7C7B\u957F\u671F\u8BBE\u5B9A\uFF0CTA \u6BCF\u6B21\u90FD\u5F53\u6210\u5E95\u5B50\u6765\u8BFB\u3002<br><b>\u804A\u5929\u8BB0\u5F55\u91CC + \u6DF1\u5EA6</b>\uFF1A\u63D2\u8FDB\u6700\u8FD1\u7684\u804A\u5929\u8BB0\u5F55\u4E2D\u95F4\uFF0C\u8D8A\u9760\u8FD1\u6700\u65B0\u7684\u8BDD\uFF0CTA \u8D8A\u4F1A\u9A6C\u4E0A\u7167\u7740\u505A\u3002\u6DF1\u5EA6 0 = \u653E\u5728\u6700\u65B0\u4E00\u6761\u6D88\u606F\u540E\u9762\uFF08\u5F71\u54CD\u6700\u5F3A\uFF09\uFF1B\u6DF1\u5EA6 2 = \u63D2\u5728\u5012\u6570\u7B2C 2 \u6761\u6D88\u606F\u524D\u9762\uFF1B\u6570\u8D8A\u5927\u8D8A\u9760\u524D\u3001\u8D8A\u50CF\u80CC\u666F\u3002<br><b>\u600E\u4E48\u586B\uFF1A</b>\u957F\u8BBE\u5B9A\u9009\u300C\u4EBA\u8BBE\u540E\u9762\u300D\uFF1B\u60F3\u8BA9 TA \u6BCF\u53E5\u90FD\u8BB0\u7740\u7684\u89C4\u77E9\u3001\u53E3\u7656\u3001\u5F53\u524D\u5267\u60C5\uFF0C\u9009\u300C\u804A\u5929\u8BB0\u5F55\u91CC\u300D\uFF0C\u586B 0\u20134\uFF1B\u4E0D\u786E\u5B9A\u5C31\u7528\u9ED8\u8BA4\u3002<br>\u6CA1\u6709\u804A\u5929\u8BB0\u5F55\u7684\u65F6\u5019\uFF08\u6BD4\u5982\u56DE\u8BC4\u8BBA\uFF09\uFF0C\u6240\u6709\u4E16\u754C\u4E66\u90FD\u653E\u5728\u4EBA\u8BBE\u540E\u9762\u3002</div></details>'
+    + '<div class="seg"><span data-m="f" class="' + (WBmode === "f" ? "on" : "") + '">\u4E0A\u4F20\u6587\u4EF6</span><span data-m="p" class="' + (WBmode === "p" ? "on" : "") + '">\u7C98\u8D34</span></div>'
+    + (WBmode === "f"
+      ? '<label class="drop" for="wbf">\u70B9\u8FD9\u91CC\u9009\u6587\u4EF6<br><span style="font-size:12px;color:#bbb">.txt / .docx\uFF0C\u53EF\u4EE5\u4E00\u6B21\u9009\u591A\u4E2A</span></label><input type="file" id="wbf" class="hide" multiple accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'
+        + (WBpend.length ? '<div class="pv">\u5DF2\u9009 ' + WBpend.length + ' \u4E2A\uFF1A' + WBpend.map((x) => "<b>" + esc(x.name) + "</b>\uFF08" + x.text.length + " \u5B57\uFF09").join("\u3001") + '</div><div class="row"><button id="wbimp">\u4E00\u952E\u5BFC\u5165</button><button class="g" id="wbclr">\u6E05\u7A7A</button></div>' : "")
+      : '<label>\u540D\u5B57</label><input id="wbn" placeholder="\u6BD4\u5982\uFF1A\u4E16\u754C\u89C2"><label>\u5185\u5BB9</label><textarea id="wbt" style="min-height:100px" placeholder="\u6574\u6BB5\u7C98\u8D34\u8FDB\u6765\uFF0C\u539F\u6837\u4FDD\u5B58"></textarea><div class="row"><button id="wbpimp">\u5BFC\u5165</button></div>')
+    + (WB.length ? '<div class="bar"><span>' + WB.length + " \u672C \xB7 " + tot.toLocaleString() + ' \u5B57</span><span class="sp"></span><button class="g" id="wball">' + (WBsel.size === WB.length ? "\u5168\u4E0D\u9009" : "\u5168\u9009") + '</button>' + (WBsel.size ? '<button id="wbdel">\u5220\u9664 ' + WBsel.size + " \u672C</button>" : "") + "</div>" : '<p class="muted" style="margin-top:14px">\u8FD8\u6CA1\u6709\u4E16\u754C\u4E66\u3002</p>')
+    + WB.map((b) => '<div class="wi" data-id="' + b.id + '"><div class="ck' + (WBsel.has(b.id) ? " on" : "") + '" data-ck="' + b.id + '"></div><div><div class="t">' + esc(b.name) + '<span class="tag">' + esc(b.src) + '</span></div>' + (WBopen === b.id ? "" : '<div class="d">' + esc(b.text.slice(0, 120)) + "</div>") + '<div class="s">' + b.text.length.toLocaleString() + " \u5B57 \xB7 " + posTxt(b) + (WBopen === b.id ? " \xB7 \u6B63\u5728\u7F16\u8F91" : "") + '</div></div><span class="ar">' + (WBopen === b.id ? "\u2304" : "\u203A") + "</span></div>"
+      + (WBopen === b.id ? '<div class="ed"><label style="margin-top:0">\u540D\u5B57</label><input id="ebn" value="' + esc(b.name) + '"><label>\u5185\u5BB9</label><textarea id="ebt">' + esc(b.text) + '</textarea><label>\u63D2\u5165\u4F4D\u7F6E</label><div class="seg" id="ebp" style="margin-top:0"><span data-p="p" class="' + (b.pos !== "h" ? "on" : "") + '">\u4EBA\u8BBE\u540E\u9762</span><span data-p="h" class="' + (b.pos === "h" ? "on" : "") + '">\u804A\u5929\u8BB0\u5F55\u91CC</span></div><div class="mrow' + (b.pos === "h" ? "" : " hide") + '" id="ebdr" style="font-size:13px;color:#888"><span style="white-space:nowrap">\u6DF1\u5EA6</span><input id="ebd" inputmode="numeric" value="' + (b.d || 0) + '" style="width:70px;flex:none;text-align:center"><span style="line-height:1.5">\u63D2\u5728\u5012\u6570\u7B2C N \u6761\u6D88\u606F\u524D<br>\u586B 0 \u5C31\u653E\u5728\u6700\u65B0\u4E00\u6761\u540E\u9762</span></div><div class="row"><button id="ebs">\u4FDD\u5B58</button><button class="g" id="ebc">\u6536\u8D77</button><button class="g" id="ebx" style="margin-left:auto">\u5220\u9664\u8FD9\u672C</button></div></div>' : "")).join("");
+  c.querySelectorAll("[data-m]").forEach((x) => x.onclick = () => { WBmode = x.dataset.m; wbDraw(); });
+  const f = $("#wbf"); f && (f.onchange = async () => { const fs = [...f.files].filter((x) => /\\.(txt|docx)$/i.test(x.name)); if (fs.length < f.files.length) toast("\u53EA\u652F\u6301 txt \u548C docx"); for (const x of fs) { try { const r = await readFile(x); r.text ? WBpend.push(r) : toast(x.name + " \u662F\u7A7A\u7684"); } catch (e) { toast(x.name + " \u8BFB\u4E0D\u51FA\u6765"); } } wbDraw(); });
+  const imp = async (items, btn) => { btn.disabled = true; const r = await post("/api/wbadd", { items }).catch(() => ({ msg: "\u7F51\u7EDC\u4E0D\u901A" })); btn.disabled = false; if (!r.ok) return toast(r.msg || "\u6CA1\u5BFC\u5165\u6210\u529F"), false; WB = r.wb; toast("\u5BFC\u5165\u4E86 " + items.length + " \u672C"); return true; };
+  $("#wbimp") && ($("#wbimp").onclick = async (e) => { if (await imp(WBpend, e.currentTarget)) { WBpend = []; wbDraw(); } });
+  $("#wbclr") && ($("#wbclr").onclick = () => { WBpend = []; wbDraw(); });
+  $("#wbpimp") && ($("#wbpimp").onclick = async (e) => { const t = $("#wbt").value.trim(); if (!t) return toast("\u5148\u7C98\u8D34\u5185\u5BB9"); if (await imp([{ name: $("#wbn").value.trim() || "\u672A\u547D\u540D", text: t, src: "\u7C98\u8D34" }], e.currentTarget)) wbDraw(); });
+  $("#wball") && ($("#wball").onclick = () => { WBsel = WBsel.size === WB.length ? new Set() : new Set(WB.map((b) => b.id)); wbDraw(); });
+  $("#wbdel") && ($("#wbdel").onclick = async () => { if (!confirm("\u5220\u6389\u9009\u4E2D\u7684 " + WBsel.size + " \u672C\uFF1F")) return; const r = await post("/api/wbdel", { ids: [...WBsel] }); if (!r.ok) return toast(r.msg || "\u6CA1\u5220\u6389"); WB = r.wb; WBsel = new Set(); toast("\u5220\u597D\u4E86"); wbDraw(); });
+  c.querySelectorAll("[data-ck]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const id = x.dataset.ck; WBsel.has(id) ? WBsel.delete(id) : WBsel.add(id); wbDraw(); });
+  c.querySelectorAll(".wi").forEach((x) => x.onclick = () => { WBopen = WBopen === x.dataset.id ? "" : x.dataset.id; wbDraw(); });
+  let pos = (WB.find((b) => b.id === WBopen) || {}).pos || "p";
+  c.querySelectorAll("#ebp [data-p]").forEach((x) => x.onclick = () => { pos = x.dataset.p; c.querySelectorAll("#ebp span").forEach((y) => y.classList.toggle("on", y === x)); $("#ebdr").classList.toggle("hide", pos !== "h"); });
+  $("#ebs") && ($("#ebs").onclick = async () => { const r = await post("/api/wbsave", { id: WBopen, name: $("#ebn").value, text: $("#ebt").value, pos, d: $("#ebd").value }); if (!r.ok) return toast(r.msg || "\u6CA1\u4FDD\u5B58\u4E0A"); WB = r.wb; WBopen = ""; toast("\u5DF2\u4FDD\u5B58"); wbDraw(); });
+  $("#ebc") && ($("#ebc").onclick = () => { WBopen = ""; wbDraw(); });
+  $("#ebx") && ($("#ebx").onclick = async () => { if (!confirm("\u5220\u6389\u8FD9\u672C\uFF1F")) return; const r = await post("/api/wbdel", { ids: [WBopen] }); if (!r.ok) return toast(r.msg || "\u6CA1\u5220\u6389"); WB = r.wb; WBsel.delete(WBopen); WBopen = ""; wbDraw(); });
 }
 async function scan() {
   clearInterval(qrT);
@@ -25241,7 +25335,7 @@ async function upd() {
   if (!UP.ok || !$("#acc")) return;
   const nw = UP.latest && UP.latest > UP.ver;
   const card = document.createElement("div"); card.className = "card"; card.id = "upc";
-  card.innerHTML = '<h3>\u516D \xB7 \u66F4\u65B0</h3><p class="muted">\u5F53\u524D\u7248\u672C ' + esc(UP.ver) + (UP.latest ? (nw ? " \xB7 \u6700\u65B0 " + esc(UP.latest) : " \xB7 \u5DF2\u662F\u6700\u65B0") : "") + "</p>" + (UP.hasTok ? '<p class="muted">\u4EE4\u724C\u5DF2\u4FDD\u5B58' + (UP.name ? "\uFF08Worker\uFF1A" + esc(UP.name) + "\uFF09" : "") + '\u3002<a href="#" id="uchg" style="color:#555">\u6362\u4E00\u4E2A</a></p><div id="utk" class="hide">' : '<div id="utk">') + '<p class="muted">\u7B2C\u4E00\u6B21\u7528\u8981\u4E00\u4E2A Cloudflare \u4EE4\u724C\uFF0C\u4E4B\u540E\u6709\u65B0\u7248\u672C\u70B9\u4E00\u4E0B\u5C31\u66F4\u65B0\uFF0C\u5C0F\u53F7\u3001\u4EBA\u8BBE\u3001\u8BB0\u5FC6\u90FD\u4E0D\u52A8\u3002</p><label>Cloudflare \u4EE4\u724C</label><input id="utok" type="password" placeholder="\u7C98\u8D34\u4EE4\u724C"><label class="hide" id="unl">Worker \u540D\u5B57</label><input id="uname" class="hide" placeholder="fish-ncm"><p class="muted" style="font-size:12px;margin-top:8px">\u600E\u4E48\u62FF\uFF1ACloudflare \u53F3\u4E0A\u89D2\u5934\u50CF \u2192 \u6211\u7684\u4E2A\u4EBA\u8D44\u6599 \u2192 API \u4EE4\u724C \u2192 \u521B\u5EFA\u4EE4\u724C \u2192 \u9009\u300C\u7F16\u8F91 Cloudflare Workers\u300D\u6A21\u677F \u2192 \u4E00\u8DEF\u7EE7\u7EED \u2192 \u590D\u5236</p><div class="row"><button id="usave">\u4FDD\u5B58\u4EE4\u724C</button></div></div>' + (UP.hasTok ? '<div class="row"><button id="ugo"' + (nw ? "" : ' class="g"') + ">" + (nw ? "\u4E00\u952E\u66F4\u65B0" : "\u91CD\u65B0\u5B89\u88C5\u6700\u65B0\u7248") + "</button></div>" : "");
+  card.innerHTML = '<h3>\u4E03 \xB7 \u66F4\u65B0</h3><p class="muted">\u5F53\u524D\u7248\u672C ' + esc(UP.ver) + (UP.latest ? (nw ? " \xB7 \u6700\u65B0 " + esc(UP.latest) : " \xB7 \u5DF2\u662F\u6700\u65B0") : "") + "</p>" + (UP.hasTok ? '<p class="muted">\u4EE4\u724C\u5DF2\u4FDD\u5B58' + (UP.name ? "\uFF08Worker\uFF1A" + esc(UP.name) + "\uFF09" : "") + '\u3002<a href="#" id="uchg" style="color:#555">\u6362\u4E00\u4E2A</a></p><div id="utk" class="hide">' : '<div id="utk">') + '<p class="muted">\u7B2C\u4E00\u6B21\u7528\u8981\u4E00\u4E2A Cloudflare \u4EE4\u724C\uFF0C\u4E4B\u540E\u6709\u65B0\u7248\u672C\u70B9\u4E00\u4E0B\u5C31\u66F4\u65B0\uFF0C\u5C0F\u53F7\u3001\u4EBA\u8BBE\u3001\u8BB0\u5FC6\u90FD\u4E0D\u52A8\u3002</p><label>Cloudflare \u4EE4\u724C</label><input id="utok" type="password" placeholder="\u7C98\u8D34\u4EE4\u724C"><label class="hide" id="unl">Worker \u540D\u5B57</label><input id="uname" class="hide" placeholder="fish-ncm"><p class="muted" style="font-size:12px;margin-top:8px">\u600E\u4E48\u62FF\uFF1ACloudflare \u53F3\u4E0A\u89D2\u5934\u50CF \u2192 \u6211\u7684\u4E2A\u4EBA\u8D44\u6599 \u2192 API \u4EE4\u724C \u2192 \u521B\u5EFA\u4EE4\u724C \u2192 \u9009\u300C\u7F16\u8F91 Cloudflare Workers\u300D\u6A21\u677F \u2192 \u4E00\u8DEF\u7EE7\u7EED \u2192 \u590D\u5236</p><div class="row"><button id="usave">\u4FDD\u5B58\u4EE4\u724C</button></div></div>' + (UP.hasTok ? '<div class="row"><button id="ugo"' + (nw ? "" : ' class="g"') + ">" + (nw ? "\u4E00\u952E\u66F4\u65B0" : "\u91CD\u65B0\u5B89\u88C5\u6700\u65B0\u7248") + "</button></div>" : "");
   app.appendChild(card);
   if (nw && UP.hasTok) { const b = document.createElement("div"); b.className = "card upd"; b.innerHTML = '<div class="uh"><span class="dot"></span><b>\u6709\u65B0\u7248\u672C</b><small>' + esc(UP.latest) + '</small></div><p class="muted">' + esc(UP.note || "") + '</p><div class="row"><button id="ugo2">\u4E00\u952E\u66F4\u65B0</button><button class="g" id="ulater">\u7A0D\u540E</button></div>'; app.insertBefore(b, app.firstChild); $("#ulater").onclick = () => b.remove(); $("#ugo2").onclick = go; }
   else if (nw) { const b = document.createElement("div"); b.className = "card upd"; b.innerHTML = '<div class="uh"><span class="dot"></span><b>\u6709\u65B0\u7248\u672C</b><small>' + esc(UP.latest) + '</small></div><p class="muted">' + esc(UP.note || "") + '</p><p class="muted">\u5728\u6700\u4E0B\u9762\u300C\u516D \xB7 \u66F4\u65B0\u300D\u5B58\u4E00\u6B21\u4EE4\u724C\uFF0C\u5C31\u80FD\u4E00\u952E\u66F4\u65B0\u3002</p>'; app.insertBefore(b, app.firstChild); }
@@ -25262,7 +25356,7 @@ const _main0 = main; main = function () { _main0(); upd(); };
 
 // src/index.js
 var QR = "https://api-enhanced-orcin-eta.vercel.app";
-var VER = "2026-12-26a";
+var VER = "2026-12-28a";
 var RAW = "https://raw.githubusercontent.com/ikey-in/fish-ncm/main/";
 var CF = "https://api.cloudflare.com/client/v4";
 var cfj = async (tok, path, init) => {
@@ -25403,6 +25497,36 @@ async function api(r, env, p) {
     M = M.slice(-60);
     p !== "/api/mem" && await env.KV.put("mem", JSON.stringify(M));
     return J({ ok: true, mem: M });
+  }
+  if (p.startsWith("/api/wb")) {
+    let W = [];
+    try {
+      W = JSON.parse(await env.KV.get("wb") || "[]");
+    } catch (e) {
+    }
+    const clean3 = (x) => ({ name: String(x.name || "").trim().slice(0, 60) || "\u672A\u547D\u540D", text: String(x.text || "").slice(0, 5e4), src: ["txt", "docx", "\u7C98\u8D34"].includes(x.src) ? x.src : "\u7C98\u8D34", pos: x.pos === "h" ? "h" : "p", d: Math.max(0, Math.min(99, Math.floor(Number(x.d) || 0))) });
+    if (p === "/api/wbadd") {
+      const add = [].concat(b.items || []).filter((x) => x && String(x.text || "").trim()).map((x) => ({ id: rid(10), ...clean3(x) }));
+      if (!add.length) return J({ ok: false, msg: "\u6CA1\u6709\u5185\u5BB9\u53EF\u5BFC\u5165" });
+      W = W.concat(add);
+    } else if (p === "/api/wbsave") {
+      const i = W.findIndex((x) => x.id === b.id);
+      if (i < 0) return J({ ok: false, msg: "\u8FD9\u672C\u4E0D\u89C1\u4E86\uFF0C\u5237\u65B0\u4E00\u4E0B" });
+      W[i] = { id: W[i].id, ...clean3({ ...W[i], ...b }) };
+    } else if (p === "/api/wbdel") {
+      const ids = [].concat(b.ids || []);
+      W = W.filter((x) => !ids.includes(x.id));
+    } else if (p !== "/api/wb") return J({ ok: false }, 404);
+    if (W.length > 50) return J({ ok: false, msg: "\u6700\u591A 50 \u672C" });
+    if (W.reduce((n, x) => n + x.text.length, 0) > 12e4) return J({ ok: false, msg: "\u4E16\u754C\u4E66\u603B\u5171\u8D85\u8FC7 12 \u4E07\u5B57\u4E86\uFF0C\u5220\u6389\u4E00\u4E9B\u518D\u5BFC\u5165\uFF08\u592A\u957F AI \u4E5F\u8BFB\u4E0D\u5B8C\uFF09" });
+    if (p !== "/api/wb") {
+      try {
+        await env.KV.put("wb", JSON.stringify(W));
+      } catch (e) {
+        return J({ ok: false, msg: "Cloudflare KV \u5199\u4E0D\u8FDB\u53BB\uFF0C\u53EF\u80FD\u4ECA\u5929\u5199\u5165\u989D\u5EA6\u7528\u5B8C\u4E86" });
+      }
+    }
+    return J({ ok: true, wb: W });
   }
   if (p === "/api/newlink") {
     c.mk = rid(24);

@@ -4,7 +4,7 @@ import { mcp } from "./mcp.js";
 import PAGE from "./page.html";
 
 const QR = "https://api-enhanced-orcin-eta.vercel.app";
-export const VER = "2026-12-26a"; // 发版时和仓库根目录 version.json 一起改
+export const VER = "2026-12-28a"; // 发版时和仓库根目录 version.json 一起改
 const RAW = "https://raw.githubusercontent.com/ikey-in/fish-ncm/main/";
 const CF = "https://api.cloudflare.com/client/v4";
 const cfj = async (tok, path, init) => { const r = await fetch(CF + path, { ...(init || {}), headers: { authorization: "Bearer " + tok, ...((init || {}).headers || {}) } }); return r.json().catch(() => ({ success: false, errors: [{ message: "HTTP " + r.status }] })); };
@@ -89,6 +89,18 @@ async function api(r, env, p) {
     if (p === "/api/memadd") { const t = String(b.text || "").trim().slice(0, 200); t && M.push({ t: Date.now(), by: "你", text: t }); }
     if (p === "/api/memdel") M = M.filter((x) => x.t !== Number(b.t));
     M = M.slice(-60); p !== "/api/mem" && await env.KV.put("mem", JSON.stringify(M)); return J({ ok: true, mem: M });
+  }
+  if (p.startsWith("/api/wb")) {
+    let W = []; try { W = JSON.parse((await env.KV.get("wb")) || "[]"); } catch (e) {}
+    const clean = (x) => ({ name: String(x.name || "").trim().slice(0, 60) || "未命名", text: String(x.text || "").slice(0, 50000), src: ["txt", "docx", "粘贴"].includes(x.src) ? x.src : "粘贴", pos: x.pos === "h" ? "h" : "p", d: Math.max(0, Math.min(99, Math.floor(Number(x.d) || 0))) });
+    if (p === "/api/wbadd") { const add = [].concat(b.items || []).filter((x) => x && String(x.text || "").trim()).map((x) => ({ id: rid(10), ...clean(x) })); if (!add.length) return J({ ok: false, msg: "没有内容可导入" }); W = W.concat(add); }
+    else if (p === "/api/wbsave") { const i = W.findIndex((x) => x.id === b.id); if (i < 0) return J({ ok: false, msg: "这本不见了，刷新一下" }); W[i] = { id: W[i].id, ...clean({ ...W[i], ...b }) }; }
+    else if (p === "/api/wbdel") { const ids = [].concat(b.ids || []); W = W.filter((x) => !ids.includes(x.id)); }
+    else if (p !== "/api/wb") return J({ ok: false }, 404);
+    if (W.length > 50) return J({ ok: false, msg: "最多 50 本" });
+    if (W.reduce((n, x) => n + x.text.length, 0) > 120000) return J({ ok: false, msg: "世界书总共超过 12 万字了，删掉一些再导入（太长 AI 也读不完）" });
+    if (p !== "/api/wb") { try { await env.KV.put("wb", JSON.stringify(W)); } catch (e) { return J({ ok: false, msg: "Cloudflare KV 写不进去，可能今天写入额度用完了" }); } }
+    return J({ ok: true, wb: W });
   }
   if (p === "/api/newlink") { c.mk = rid(24); await putCfg(env, c); return J(view()); }
   if (p === "/api/logout") { delete c.cookie; delete c.did; c.on = false; await putCfg(env, c); return J(view()); }

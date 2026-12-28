@@ -31,6 +31,16 @@ select{width:100%;margin-top:8px;border:1px solid #e6e6e6;background:#fcfcfc;bor
 .tg.on{background:#2b2b2b}.tg.on::after{transform:translateX(20px)}
 .toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#2b2b2b;color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+.seg{display:flex;background:#f3f3f3;border-radius:999px;padding:3px;margin:12px 0 8px}.seg span{flex:1;text-align:center;padding:7px 0;border-radius:999px;font-size:13px;color:#888;cursor:pointer;transition:background .2s}.seg span.on{background:#fff;color:#222;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.drop{display:block;border:1px dashed #d6d6d6;border-radius:14px;padding:18px;text-align:center;color:#999;font-size:13px;background:#fcfcfc;cursor:pointer;margin:0;letter-spacing:0}
+.pv{background:#f7f7f7;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px;color:#666;word-break:break-all}.pv b{font-weight:500;color:#333}
+.bar{display:flex;align-items:center;gap:10px;margin:18px 0 2px;font-size:13px;color:#888}.bar .sp{margin-left:auto}.bar span,.bar button{white-space:nowrap}.bar button{margin-top:0;padding:7px 14px;font-size:12px}
+.wi{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #f0f0f0;cursor:pointer}.wi>div:nth-child(2){flex:1;min-width:0}
+.ck{flex:none;width:18px;height:18px;border-radius:6px;border:1.5px solid #ccc;margin-top:4px;position:relative}.ck.on{background:#232428;border-color:#232428}.ck.on::after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.wi .t{font-size:14px;color:#2b2b2b;word-break:break-all}.wi .d{font-size:12px;color:#999;line-height:1.6;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}.wi .s{font-size:11px;color:#bbb;margin-top:3px;letter-spacing:.04em}.wi .ar{color:#ccc;font-size:16px;align-self:center}
+.tag{display:inline-block;font-size:11px;color:#777;background:#f1f1f1;border-radius:99px;padding:1px 8px;margin-left:6px}
+.ed{background:#fafafa;border:1px solid #ececec;border-radius:16px;padding:14px;margin:4px 0 10px}.ed input{background:#fff}.ed textarea{background:#fff;min-height:160px}
+details.help{margin-top:8px;font-size:13px;color:#888}details.help summary{cursor:pointer;color:#555;list-style:none}details.help summary::-webkit-details-marker{display:none}details.help div{background:#f7f7f7;border-radius:12px;padding:10px 12px;margin-top:8px;line-height:1.8}details.help b{font-weight:500;color:#333}
 .hide{display:none}
 </style></head><body><div class="w">
 <div class="k">FISH · NCM</div>
@@ -79,25 +89,85 @@ function main() {
     <div class="sw"><span>自动回复（房间 + 私信）</span><div class="tg ${S.on ? "on" : ""}" id="on"></div></div>
     <button id="save">保存</button>
   </div>
-  <div class="card"><h3>三 · MCP 链接</h3>
+  <div class="card" id="wbc"></div>
+  <div class="card"><h3>四 · MCP 链接</h3>
     ${S.mcp ? `<p class="muted">填到小手机的「远程 MCP」里。它等于钥匙，别发给别人。</p><div class="link" id="ml">${esc(S.mcp)}</div><div class="row"><button id="copy">复制</button><button class="g" id="nl">换一个新链接</button></div>` : `<p class="muted">登录小号并保存后，这里会出现链接。</p>`}
   </div>
-  <div class="card"><h3>四 · 共同记忆</h3>
+  <div class="card"><h3>五 · 共同记忆</h3>
     <p class="muted">小手机和网易云里的 TA 共用这一份。TA 自己会记，你也可以写；小手机要在人设里加一句「聊天时先调用 look_netease」。</p>
     <div id="mem" class="mem"><p class="muted">读取中…</p></div>
     <div class="mrow"><input id="memIn" placeholder="比如：她不吃香菜"><button class="g" id="memAdd">记下</button></div>
   </div>
-  <div class="card"><h3>五 · 开始</h3><p class="muted">在网易云里邀请小号「一起听」，TA 会自己进房陪你聊；不在房间时私信 TA 也会回。服务器每分钟醒一次，回复一般要十几秒到一分钟。</p></div>`;
+  <div class="card"><h3>六 · 开始</h3><p class="muted">在网易云里邀请小号「一起听」，TA 会自己进房陪你聊；不在房间时私信 TA 也会回。服务器每分钟醒一次，回复一般要十几秒到一分钟。</p></div>`;
   $("#on").onclick = (e) => e.currentTarget.classList.toggle("on");
   $("#save").onclick = async () => { const r = await post("/api/save", { base: $("#base").value, key: $("#key").value, model: $("#model").value, persona: $("#persona").value, me: $("#me").value, on: $("#on").classList.contains("on") }); if (!r.ok) return toast(r.msg || "没保存上"); S = r; toast("已保存"); main(); };
   $("#pull").onclick = async () => { const b = $("#pull"); b.disabled = true; b.textContent = "拉取中…"; const r = await post("/api/models", { base: $("#base").value, key: $("#key").value }).catch(() => ({})); b.disabled = false; b.textContent = "拉取模型"; if (!r.ok) return toast(r.msg || "拉取失败"); const m = $("#msel"), cur = $("#model").value; m.innerHTML = '<option value="">选一个模型（共 ' + r.models.length + ' 个）</option>' + r.models.map((x) => '<option' + (x === cur ? " selected" : "") + ' value="' + esc(x) + '">' + esc(x) + "</option>").join(""); m.classList.remove("hide"); m.onchange = () => { if (m.value) $("#model").value = m.value; }; toast("拉到 " + r.models.length + " 个模型"); };
   const memDraw = (M) => { const by = { "小手机": "小手机", "网易云": "网易云", "你": "你" }; $("#mem").innerHTML = M.length ? M.slice().reverse().map((x) => '<div class="mi"><span>' + esc(x.text) + '<small>' + esc(by[x.by] || x.by) + " · " + new Date(x.t).toLocaleDateString("zh-CN") + '</small></span><button class="g x" data-t="' + x.t + '">删</button></div>').join("") : '<p class="muted">还没有。</p>'; $("#mem").querySelectorAll("[data-t]").forEach((b) => b.onclick = async () => { if (!confirm("删掉这条？")) return; const r = await post("/api/memdel", { t: b.dataset.t }); r.ok && memDraw(r.mem); }); };
   post("/api/mem").then((r) => r.ok && memDraw(r.mem)).catch(() => {});
   $("#memAdd").onclick = async () => { const v = $("#memIn").value.trim(); if (!v) return; const r = await post("/api/memadd", { text: v }); if (r.ok) { $("#memIn").value = ""; memDraw(r.mem); toast("记下了"); } };
+  wbInit();
   $("#scan").onclick = scan;
   $("#out") && ($("#out").onclick = async () => { if (!confirm("退出小号？自动回复会停。")) return; S = await post("/api/logout"); main(); });
   $("#copy") && ($("#copy").onclick = async () => { try { await navigator.clipboard.writeText(S.mcp); toast("已复制"); } catch (e) { const t = document.createRange(); t.selectNodeContents($("#ml")); getSelection().removeAllRanges(); getSelection().addRange(t); toast("长按复制"); } });
   $("#nl") && ($("#nl").onclick = async () => { if (!confirm("旧链接会失效，小手机里要换成新的。继续？")) return; S = await post("/api/newlink"); main(); });
+}
+
+// 世界书：一个文件一本，原样导入；每本可选插入位置（人设后 / 聊天记录里第几条）
+let WB = [], WBsel = new Set(), WBopen = "", WBmode = "f", WBpend = [];
+async function unzipDocx(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf); let e = -1;
+  for (let i = u.length - 22; i >= Math.max(0, u.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw 0;
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let k = 0; k < n; k++) {
+    const m = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+    if (name === "word/document.xml") {
+      const st = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), raw = u.subarray(st, st + cs);
+      if (m === 0) return new TextDecoder().decode(raw);
+      return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw 0;
+}
+const docxText = (x) => x.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
+async function readFile(f) {
+  const buf = await f.arrayBuffer();
+  if (/\.docx$/i.test(f.name)) return { name: f.name.replace(/\.docx$/i, ""), src: "docx", text: docxText(await unzipDocx(buf)) };
+  let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder("gb18030").decode(buf); }
+  return { name: f.name.replace(/\.txt$/i, ""), src: "txt", text: t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim() };
+}
+const posTxt = (b) => b.pos === "h" ? "深度 " + (b.d || 0) : "人设后";
+function wbInit() { post("/api/wb").then((r) => { if (r.ok) WB = r.wb; wbDraw(); }).catch(() => wbDraw()); }
+function wbDraw() {
+  const c = $("#wbc"); if (!c) return;
+  const tot = WB.reduce((n, b) => n + b.text.length, 0);
+  c.innerHTML = '<h3>三 · 世界书</h3><p class="muted">TA 回话时先读人设，再读这里。一个文件就是一本，原样导入。</p>'
+    + '<details class="help"><summary>插入深度怎么选？ ›</summary><div><b>人设后面</b>（默认）：适合世界观、人物背景、地点这类长期设定，TA 每次都当成底子来读。<br><b>聊天记录里 + 深度</b>：插进最近的聊天记录中间，越靠近最新的话，TA 越会马上照着做。深度 0 = 放在最新一条消息后面（影响最强）；深度 2 = 插在倒数第 2 条消息前面；数越大越靠前、越像背景。<br><b>怎么填：</b>长设定选「人设后面」；想让 TA 每句都记着的规矩、口癖、当前剧情，选「聊天记录里」，填 0–4；不确定就用默认。<br>没有聊天记录的时候（比如回评论），所有世界书都放在人设后面。</div></details>'
+    + '<div class="seg"><span data-m="f" class="' + (WBmode === "f" ? "on" : "") + '">上传文件</span><span data-m="p" class="' + (WBmode === "p" ? "on" : "") + '">粘贴</span></div>'
+    + (WBmode === "f"
+      ? '<label class="drop" for="wbf">点这里选文件<br><span style="font-size:12px;color:#bbb">.txt / .docx，可以一次选多个</span></label><input type="file" id="wbf" class="hide" multiple accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'
+        + (WBpend.length ? '<div class="pv">已选 ' + WBpend.length + ' 个：' + WBpend.map((x) => "<b>" + esc(x.name) + "</b>（" + x.text.length + " 字）").join("、") + '</div><div class="row"><button id="wbimp">一键导入</button><button class="g" id="wbclr">清空</button></div>' : "")
+      : '<label>名字</label><input id="wbn" placeholder="比如：世界观"><label>内容</label><textarea id="wbt" style="min-height:100px" placeholder="整段粘贴进来，原样保存"></textarea><div class="row"><button id="wbpimp">导入</button></div>')
+    + (WB.length ? '<div class="bar"><span>' + WB.length + " 本 · " + tot.toLocaleString() + ' 字</span><span class="sp"></span><button class="g" id="wball">' + (WBsel.size === WB.length ? "全不选" : "全选") + '</button>' + (WBsel.size ? '<button id="wbdel">删除 ' + WBsel.size + " 本</button>" : "") + "</div>" : '<p class="muted" style="margin-top:14px">还没有世界书。</p>')
+    + WB.map((b) => '<div class="wi" data-id="' + b.id + '"><div class="ck' + (WBsel.has(b.id) ? " on" : "") + '" data-ck="' + b.id + '"></div><div><div class="t">' + esc(b.name) + '<span class="tag">' + esc(b.src) + '</span></div>' + (WBopen === b.id ? "" : '<div class="d">' + esc(b.text.slice(0, 120)) + "</div>") + '<div class="s">' + b.text.length.toLocaleString() + " 字 · " + posTxt(b) + (WBopen === b.id ? " · 正在编辑" : "") + '</div></div><span class="ar">' + (WBopen === b.id ? "⌄" : "›") + "</span></div>"
+      + (WBopen === b.id ? '<div class="ed"><label style="margin-top:0">名字</label><input id="ebn" value="' + esc(b.name) + '"><label>内容</label><textarea id="ebt">' + esc(b.text) + '</textarea><label>插入位置</label><div class="seg" id="ebp" style="margin-top:0"><span data-p="p" class="' + (b.pos !== "h" ? "on" : "") + '">人设后面</span><span data-p="h" class="' + (b.pos === "h" ? "on" : "") + '">聊天记录里</span></div><div class="mrow' + (b.pos === "h" ? "" : " hide") + '" id="ebdr" style="font-size:13px;color:#888"><span style="white-space:nowrap">深度</span><input id="ebd" inputmode="numeric" value="' + (b.d || 0) + '" style="width:70px;flex:none;text-align:center"><span style="line-height:1.5">插在倒数第 N 条消息前<br>填 0 就放在最新一条后面</span></div><div class="row"><button id="ebs">保存</button><button class="g" id="ebc">收起</button><button class="g" id="ebx" style="margin-left:auto">删除这本</button></div></div>' : "")).join("");
+  c.querySelectorAll("[data-m]").forEach((x) => x.onclick = () => { WBmode = x.dataset.m; wbDraw(); });
+  const f = $("#wbf"); f && (f.onchange = async () => { const fs = [...f.files].filter((x) => /\.(txt|docx)$/i.test(x.name)); if (fs.length < f.files.length) toast("只支持 txt 和 docx"); for (const x of fs) { try { const r = await readFile(x); r.text ? WBpend.push(r) : toast(x.name + " 是空的"); } catch (e) { toast(x.name + " 读不出来"); } } wbDraw(); });
+  const imp = async (items, btn) => { btn.disabled = true; const r = await post("/api/wbadd", { items }).catch(() => ({ msg: "网络不通" })); btn.disabled = false; if (!r.ok) return toast(r.msg || "没导入成功"), false; WB = r.wb; toast("导入了 " + items.length + " 本"); return true; };
+  $("#wbimp") && ($("#wbimp").onclick = async (e) => { if (await imp(WBpend, e.currentTarget)) { WBpend = []; wbDraw(); } });
+  $("#wbclr") && ($("#wbclr").onclick = () => { WBpend = []; wbDraw(); });
+  $("#wbpimp") && ($("#wbpimp").onclick = async (e) => { const t = $("#wbt").value.trim(); if (!t) return toast("先粘贴内容"); if (await imp([{ name: $("#wbn").value.trim() || "未命名", text: t, src: "粘贴" }], e.currentTarget)) wbDraw(); });
+  $("#wball") && ($("#wball").onclick = () => { WBsel = WBsel.size === WB.length ? new Set() : new Set(WB.map((b) => b.id)); wbDraw(); });
+  $("#wbdel") && ($("#wbdel").onclick = async () => { if (!confirm("删掉选中的 " + WBsel.size + " 本？")) return; const r = await post("/api/wbdel", { ids: [...WBsel] }); if (!r.ok) return toast(r.msg || "没删掉"); WB = r.wb; WBsel = new Set(); toast("删好了"); wbDraw(); });
+  c.querySelectorAll("[data-ck]").forEach((x) => x.onclick = (e) => { e.stopPropagation(); const id = x.dataset.ck; WBsel.has(id) ? WBsel.delete(id) : WBsel.add(id); wbDraw(); });
+  c.querySelectorAll(".wi").forEach((x) => x.onclick = () => { WBopen = WBopen === x.dataset.id ? "" : x.dataset.id; wbDraw(); });
+  let pos = (WB.find((b) => b.id === WBopen) || {}).pos || "p";
+  c.querySelectorAll("#ebp [data-p]").forEach((x) => x.onclick = () => { pos = x.dataset.p; c.querySelectorAll("#ebp span").forEach((y) => y.classList.toggle("on", y === x)); $("#ebdr").classList.toggle("hide", pos !== "h"); });
+  $("#ebs") && ($("#ebs").onclick = async () => { const r = await post("/api/wbsave", { id: WBopen, name: $("#ebn").value, text: $("#ebt").value, pos, d: $("#ebd").value }); if (!r.ok) return toast(r.msg || "没保存上"); WB = r.wb; WBopen = ""; toast("已保存"); wbDraw(); });
+  $("#ebc") && ($("#ebc").onclick = () => { WBopen = ""; wbDraw(); });
+  $("#ebx") && ($("#ebx").onclick = async () => { if (!confirm("删掉这本？")) return; const r = await post("/api/wbdel", { ids: [WBopen] }); if (!r.ok) return toast(r.msg || "没删掉"); WB = r.wb; WBsel.delete(WBopen); WBopen = ""; wbDraw(); });
 }
 async function scan() {
   clearInterval(qrT);
@@ -123,7 +193,7 @@ async function upd() {
   if (!UP.ok || !$("#acc")) return;
   const nw = UP.latest && UP.latest > UP.ver;
   const card = document.createElement("div"); card.className = "card"; card.id = "upc";
-  card.innerHTML = '<h3>六 · 更新</h3><p class="muted">当前版本 ' + esc(UP.ver) + (UP.latest ? (nw ? " · 最新 " + esc(UP.latest) : " · 已是最新") : "") + "</p>" + (UP.hasTok ? '<p class="muted">令牌已保存' + (UP.name ? "（Worker：" + esc(UP.name) + "）" : "") + '。<a href="#" id="uchg" style="color:#555">换一个</a></p><div id="utk" class="hide">' : '<div id="utk">') + '<p class="muted">第一次用要一个 Cloudflare 令牌，之后有新版本点一下就更新，小号、人设、记忆都不动。</p><label>Cloudflare 令牌</label><input id="utok" type="password" placeholder="粘贴令牌"><label class="hide" id="unl">Worker 名字</label><input id="uname" class="hide" placeholder="fish-ncm"><p class="muted" style="font-size:12px;margin-top:8px">怎么拿：Cloudflare 右上角头像 → 我的个人资料 → API 令牌 → 创建令牌 → 选「编辑 Cloudflare Workers」模板 → 一路继续 → 复制</p><div class="row"><button id="usave">保存令牌</button></div></div>' + (UP.hasTok ? '<div class="row"><button id="ugo"' + (nw ? "" : ' class="g"') + ">" + (nw ? "一键更新" : "重新安装最新版") + "</button></div>" : "");
+  card.innerHTML = '<h3>七 · 更新</h3><p class="muted">当前版本 ' + esc(UP.ver) + (UP.latest ? (nw ? " · 最新 " + esc(UP.latest) : " · 已是最新") : "") + "</p>" + (UP.hasTok ? '<p class="muted">令牌已保存' + (UP.name ? "（Worker：" + esc(UP.name) + "）" : "") + '。<a href="#" id="uchg" style="color:#555">换一个</a></p><div id="utk" class="hide">' : '<div id="utk">') + '<p class="muted">第一次用要一个 Cloudflare 令牌，之后有新版本点一下就更新，小号、人设、记忆都不动。</p><label>Cloudflare 令牌</label><input id="utok" type="password" placeholder="粘贴令牌"><label class="hide" id="unl">Worker 名字</label><input id="uname" class="hide" placeholder="fish-ncm"><p class="muted" style="font-size:12px;margin-top:8px">怎么拿：Cloudflare 右上角头像 → 我的个人资料 → API 令牌 → 创建令牌 → 选「编辑 Cloudflare Workers」模板 → 一路继续 → 复制</p><div class="row"><button id="usave">保存令牌</button></div></div>' + (UP.hasTok ? '<div class="row"><button id="ugo"' + (nw ? "" : ' class="g"') + ">" + (nw ? "一键更新" : "重新安装最新版") + "</button></div>" : "");
   app.appendChild(card);
   if (nw && UP.hasTok) { const b = document.createElement("div"); b.className = "card upd"; b.innerHTML = '<div class="uh"><span class="dot"></span><b>有新版本</b><small>' + esc(UP.latest) + '</small></div><p class="muted">' + esc(UP.note || "") + '</p><div class="row"><button id="ugo2">一键更新</button><button class="g" id="ulater">稍后</button></div>'; app.insertBefore(b, app.firstChild); $("#ulater").onclick = () => b.remove(); $("#ugo2").onclick = go; }
   else if (nw) { const b = document.createElement("div"); b.className = "card upd"; b.innerHTML = '<div class="uh"><span class="dot"></span><b>有新版本</b><small>' + esc(UP.latest) + '</small></div><p class="muted">' + esc(UP.note || "") + '</p><p class="muted">在最下面「六 · 更新」存一次令牌，就能一键更新。</p>'; app.insertBefore(b, app.firstChild); }

@@ -25233,7 +25233,7 @@ function main() {
   </div>
   <div class="card" id="wbc"></div>
   <div class="card"><h3>\u56DB \xB7 MCP \u94FE\u63A5</h3>
-    \${S.mcp ? \`<p class="muted">\u586B\u5230\u5C0F\u624B\u673A\u7684\u300C\u8FDC\u7A0B MCP\u300D\u91CC\u3002\u5B83\u7B49\u4E8E\u94A5\u5319\uFF0C\u522B\u53D1\u7ED9\u522B\u4EBA\u3002</p><div class="link" id="ml">\${esc(S.mcp)}</div><div class="row"><button id="copy">\u590D\u5236</button><button class="g" id="nl">\u6362\u4E00\u4E2A\u65B0\u94FE\u63A5</button></div><div class="row"><button id="tofish">\u586B\u56DE Fish \u5C0F\u624B\u673A</button></div>\` : \`<p class="muted">\u767B\u5F55\u5C0F\u53F7\u5E76\u4FDD\u5B58\u540E\uFF0C\u8FD9\u91CC\u4F1A\u51FA\u73B0\u94FE\u63A5\u3002</p>\`}
+    \${S.mcp ? \`<p class="muted">\u586B\u5230\u5C0F\u624B\u673A\u7684\u300C\u8FDC\u7A0B MCP\u300D\u91CC\u3002\u5B83\u7B49\u4E8E\u94A5\u5319\uFF0C\u522B\u53D1\u7ED9\u522B\u4EBA\u3002</p><div class="link" id="ml">\${esc(S.mcp)}</div><div class="row"><button id="copy">\u590D\u5236</button><button class="g" id="nl">\u6362\u4E00\u4E2A\u65B0\u94FE\u63A5</button></div>\` : \`<p class="muted">\u767B\u5F55\u5C0F\u53F7\u5E76\u4FDD\u5B58\u540E\uFF0C\u8FD9\u91CC\u4F1A\u51FA\u73B0\u94FE\u63A5\u3002</p>\`}
   </div>
   <div class="card"><h3>\u4E94 \xB7 \u5171\u540C\u8BB0\u5FC6</h3>
     <p class="muted">\u5C0F\u624B\u673A\u548C\u7F51\u6613\u4E91\u91CC\u7684 TA \u5171\u7528\u8FD9\u4E00\u4EFD\u3002TA \u81EA\u5DF1\u4F1A\u8BB0\uFF0C\u4F60\u4E5F\u53EF\u4EE5\u5199\uFF1B\u5C0F\u624B\u673A\u8981\u5728\u4EBA\u8BBE\u91CC\u52A0\u4E00\u53E5\u300C\u804A\u5929\u65F6\u5148\u8C03\u7528 look_netease\u300D\u3002</p>
@@ -25250,7 +25250,6 @@ function main() {
   wbInit();
   $("#scan").onclick = scan;
   $("#out") && ($("#out").onclick = async () => { if (!confirm("\u9000\u51FA\u5C0F\u53F7\uFF1F\u81EA\u52A8\u56DE\u590D\u4F1A\u505C\u3002")) return; S = await post("/api/logout"); main(); });
-  $("#tofish") && ($("#tofish").onclick = () => { let f = "https://play.fishphone.dpdns.org"; try { const q = new URLSearchParams(location.search).get("fish"); q && /^https:\\/\\/([a-z0-9-]+\\.)*fishphone\\.dpdns\\.org$/.test(q) && localStorage.setItem("fishsite", q); f = localStorage.getItem("fishsite") || f; } catch (e) {} location.href = f + "/#mcp-add=" + encodeURIComponent(S.mcp); });
   $("#copy") && ($("#copy").onclick = async () => { try { await navigator.clipboard.writeText(S.mcp); toast("\u5DF2\u590D\u5236"); } catch (e) { const t = document.createRange(); t.selectNodeContents($("#ml")); getSelection().removeAllRanges(); getSelection().addRange(t); toast("\u957F\u6309\u590D\u5236"); } });
   $("#nl") && ($("#nl").onclick = async () => { if (!confirm("\u65E7\u94FE\u63A5\u4F1A\u5931\u6548\uFF0C\u5C0F\u624B\u673A\u91CC\u8981\u6362\u6210\u65B0\u7684\u3002\u7EE7\u7EED\uFF1F")) return; S = await post("/api/newlink"); main(); });
 }
@@ -25357,7 +25356,7 @@ const _main0 = main; main = function () { _main0(); upd(); };
 
 // src/index.js
 var QR = "https://api-enhanced-orcin-eta.vercel.app";
-var VER = "2026-12-29a";
+var VER = "2026-12-29b";
 var RAW = "https://raw.githubusercontent.com/ikey-in/fish-ncm/main/";
 var CF = "https://api.cloudflare.com/client/v4";
 var cfj = async (tok, path, init) => {

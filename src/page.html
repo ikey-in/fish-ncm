@@ -91,7 +91,7 @@ function main() {
   </div>
   <div class="card" id="wbc"></div>
   <div class="card"><h3>四 · MCP 链接</h3>
-    ${S.mcp ? `<p class="muted">填到小手机的「远程 MCP」里。它等于钥匙，别发给别人。</p><div class="link" id="ml">${esc(S.mcp)}</div><div class="row"><button id="copy">复制</button><button class="g" id="nl">换一个新链接</button></div><div class="row"><button id="tofish">填回 Fish 小手机</button></div>` : `<p class="muted">登录小号并保存后，这里会出现链接。</p>`}
+    ${S.mcp ? `<p class="muted">填到小手机的「远程 MCP」里。它等于钥匙，别发给别人。</p><div class="link" id="ml">${esc(S.mcp)}</div><div class="row"><button id="copy">复制</button><button class="g" id="nl">换一个新链接</button></div>` : `<p class="muted">登录小号并保存后，这里会出现链接。</p>`}
   </div>
   <div class="card"><h3>五 · 共同记忆</h3>
     <p class="muted">小手机和网易云里的 TA 共用这一份。TA 自己会记，你也可以写；小手机要在人设里加一句「聊天时先调用 look_netease」。</p>
@@ -108,7 +108,6 @@ function main() {
   wbInit();
   $("#scan").onclick = scan;
   $("#out") && ($("#out").onclick = async () => { if (!confirm("退出小号？自动回复会停。")) return; S = await post("/api/logout"); main(); });
-  $("#tofish") && ($("#tofish").onclick = () => { let f = "https://play.fishphone.dpdns.org"; try { const q = new URLSearchParams(location.search).get("fish"); q && /^https:\/\/([a-z0-9-]+\.)*fishphone\.dpdns\.org$/.test(q) && localStorage.setItem("fishsite", q); f = localStorage.getItem("fishsite") || f; } catch (e) {} location.href = f + "/#mcp-add=" + encodeURIComponent(S.mcp); });
   $("#copy") && ($("#copy").onclick = async () => { try { await navigator.clipboard.writeText(S.mcp); toast("已复制"); } catch (e) { const t = document.createRange(); t.selectNodeContents($("#ml")); getSelection().removeAllRanges(); getSelection().addRange(t); toast("长按复制"); } });
   $("#nl") && ($("#nl").onclick = async () => { if (!confirm("旧链接会失效，小手机里要换成新的。继续？")) return; S = await post("/api/newlink"); main(); });
 }

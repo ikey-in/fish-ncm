@@ -23368,7 +23368,7 @@ g.XMLHttpRequest = XHR;
 // src/core.js
 var import_NIM_Web_SDK = __toESM(require_NIM_Web_SDK());
 
-// node_modules/@noble/ciphers/esm/utils.js
+// ../nltsrv/node_modules/@noble/ciphers/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -23461,7 +23461,7 @@ function copyBytes(bytes) {
   return Uint8Array.from(bytes);
 }
 
-// node_modules/@noble/ciphers/esm/aes.js
+// ../nltsrv/node_modules/@noble/ciphers/esm/aes.js
 var BLOCK_SIZE = 16;
 var POLY = 283;
 function mul2(n) {
@@ -23747,7 +23747,7 @@ var cbc = /* @__PURE__ */ wrapCipher({ blockSize: 16, nonceLength: 16 }, functio
   };
 });
 
-// node_modules/@noble/hashes/esm/utils.js
+// ../nltsrv/node_modules/@noble/hashes/esm/utils.js
 function isBytes2(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -23803,7 +23803,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/@noble/hashes/esm/_md.js
+// ../nltsrv/node_modules/@noble/hashes/esm/_md.js
 function setBigUint642(view, byteOffset, value, isLE2) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE2);
@@ -23910,7 +23910,7 @@ var HashMD = class extends Hash {
   }
 };
 
-// node_modules/@noble/hashes/esm/legacy.js
+// ../nltsrv/node_modules/@noble/hashes/esm/legacy.js
 var SHA1_IV = /* @__PURE__ */ Uint32Array.from([
   1732584193,
   4023233417,
@@ -25357,7 +25357,7 @@ const _main0 = main; main = function () { _main0(); upd(); };
 
 // src/index.js
 var QR = "https://api-enhanced-orcin-eta.vercel.app";
-var VER = "2026-12-28a";
+var VER = "2026-12-29a";
 var RAW = "https://raw.githubusercontent.com/ikey-in/fish-ncm/main/";
 var CF = "https://api.cloudflare.com/client/v4";
 var cfj = async (tok, path, init) => {
